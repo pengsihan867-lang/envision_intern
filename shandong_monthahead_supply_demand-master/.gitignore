@@ -1,0 +1,10 @@
+# Default ignored files
+/.pytest_cache
+/.idea
+/figures
+/results
+/data/processed_data.csv
+/data/typical_train.csv
+/report
+/figures
+.coverage
