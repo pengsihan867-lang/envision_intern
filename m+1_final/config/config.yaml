@@ -1,0 +1,123 @@
+
+# M+1 月典型曲线预测 — 通用项目配置
+paths:
+  output_dir: "result/"
+
+# ---- 业务参数 ----
+business_params:
+  base_year: 2022              # trend_progress 时间基准年
+  periods_per_day: 96          # 每日时段数（15 分钟分辨率）
+  tie_line_multiplier: 1.08    # 联络线年增长倍数
+  feature_days_cutoff: 15      # M 月训练集截止日（仅取前 N 天）
+  train_month_length:
+    系统负荷: 24
+    风电预测: 12
+    光伏预测: 24
+    实时电价: 12
+
+# ---- 气象列名映射 ----
+# 将逻辑名称映射到 CSV 中的实际列名，更换气象数据源时只改这里
+feature_columns:
+  temperature: 'ENS_AVG.TMP'
+  wind_speed: 'ENS_AVG.WS'
+  solar_irradiance: 'ENS_AVG.poai'
+
+# ---- 原始数据保留列 ----
+features:
+  weather_raw:
+    - ENS_AVG.TMP
+    - ENS_AVG.WS
+    - ENS_AVG.poai
+  load_raw:
+    - '系统负荷'
+    - '风电'        # 实发风电；供 true_typical_df / 回测图与「风电预测」对比
+    - '光伏'        # 实发光伏
+    - '风电预测' #山东：风电预测
+    - '光伏预测' #山东:光伏预测
+    - '实时电价'
+    - '联络线'
+    - '新能源'
+    - '竞价空间'
+
+# ---- 模型超参数 ----
+model_params:
+  # 相似空间补丁模型（电价在 patch_months 指定月份使用）
+  similar_space:
+    top_k: 3
+    temperature: 10.0
+
+  # 系统负荷 — 基础 XGBoost
+  xgb_load:
+    n_estimators: 800
+    learning_rate: 0.02
+    max_depth: 4
+    subsample: 0.9
+    colsample_bytree: 0.9
+    reg_lambda: 5.0
+
+  # 系统负荷 — 白昼时段 XGBoost（双模型架构中的光伏时段）
+  xgb_load_solar:
+    n_estimators: 1500
+    learning_rate: 0.03
+    max_depth: 7
+    subsample: 0.85
+    colsample_bytree: 0.85
+    reg_lambda: 3.0
+
+  # 风电 — XGBoost
+  xgb_wind:
+    n_estimators: 1500
+    learning_rate: 0.025
+    max_depth: 5
+    subsample: 0.85
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+    reg_alpha: 0.5
+    min_child_weight: 10
+    gamma: 0.1
+    max_capacity_growth: 1.2
+    ensemble_xgb_weight: 1.0
+    # time_decay_factor: 1.2
+    # objective: 'reg:quantileerror'   # 分位数损失（XGBoost 2.x 常用名），可以注释掉切换回
+    # quantile_alpha: 0.1 #分位数设定
+
+  # 风电 — LightGBM（融合辅助模型，独立调参）
+  lgb_wind:
+    n_estimators: 1200
+    learning_rate: 0.04
+    max_depth: 5
+    num_leaves: 31
+    subsample: 0.85
+    colsample_bytree: 0.8
+    reg_alpha: 0.1
+    reg_lambda: 1.0
+    min_child_samples: 20
+    min_split_gain: 0.0
+    random_state: 43
+    n_jobs: -1
+    verbose: -1
+
+
+  # 光伏 — XGBoost
+  xgb_solar:
+    n_estimators: 1200
+    learning_rate: 0.03
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.05
+    reg_lambda: 1.5
+    max_capacity_growth: 1.3
+
+  # 电价 — XGBoost + 相似空间补丁
+  xgb_price:
+    n_estimators: 800
+    learning_rate: 0.08
+    max_depth: 7
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.05
+    reg_lambda: 0.3
+    patch_months: [7, 8] #相似空间方法替换月份
+    objective: 'reg:quantileerror'   # 分位数损失（XGBoost 2.x 常用名），可以注释掉切换回
+    quantile_alpha: 0.95     #分位数设定

@@ -1,0 +1,12 @@
+pandas>=1.5
+numpy>=1.23
+xgboost>=1.7
+lightgbm>=3.3
+loguru>=0.6
+chinese-calendar>=1.8
+scipy>=1.9
+pyyaml>=6.0
+python-dateutil>=2.8
+matplotlib>=3.5
+python-docx>=1.0
+openpyxl>=3.1
