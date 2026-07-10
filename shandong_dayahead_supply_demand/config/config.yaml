@@ -1,0 +1,252 @@
+# D+1 滚动概率分位数预测 — 通用项目配置
+paths:
+  output_dir: "result/"
+
+# ---- 模型后端（精简版仅 LGBM）----
+model_backend: lgbm
+
+# ---- 业务参数 ----
+business_params:
+  periods_per_day: 96         # 每日时段数（15 分钟分辨率）
+  horizon_days_default: 1
+  price_target_mode: absolute # absolute: 直接预测实时电价；spread: 预测(实时-日前)后回加日前价；realtime_residual: 预测(实时-D+n实时先验)后回加实时先验
+  price_feature_mode: full    # full: 原物理分位/pressure 特征；reference_clean: 参考项目风格的干净电价特征
+  train_window_days:           # 各目标量训练数据窗口（天数；防穿越后再回看 N 天）
+    系统负荷: 180
+    风电:     180
+    光伏:     180
+    实时电价: 180
+  # 稠密分位网格（唯一真源）；中位口径取最接近 0.5 的分位（并列取较小 alpha，如 0.45）
+  alphas: [0.05, 0.55, 0.95]
+
+# ---- 气象列名映射 ----
+feature_columns:
+  temperature: 'ENS_AVG.TMP'
+  wind_speed: 'ENS_AVG.WS'
+  solar_irradiance: 'ENS_AVG.poai'
+
+# ---- 原始数据保留列 ----
+features:
+  weather_raw:
+    - ENS_AVG.TMP
+    - ENS_AVG.WS
+    - ENS_AVG.poai
+  load_raw:
+    - 系统负荷
+    - 联络线
+    - 竞价空间
+    - 风电
+    - 光伏
+    - 日前电价
+    - 实时电价
+    - 实时电价_统一结算点
+    - 日前电价_统一结算点
+    - 日前电价_统一结算点_D+1
+    - 实时电价_统一结算点_D+1
+    - 日前电价_统一结算点_D+2
+    - 实时电价_统一结算点_D+2
+    - 日前电价_统一结算点_D+3
+    - 实时电价_统一结算点_D+3
+    - 日前电价_统一结算点_D+4
+    - 实时电价_统一结算点_D+4
+    - 日前电价_统一结算点_D+5
+    - 实时电价_统一结算点_D+5
+    - 日前电价_统一结算点_D+6
+    - 实时电价_统一结算点_D+6
+    - 日前电价_统一结算点_D+7
+    - 实时电价_统一结算点_D+7
+    - 日前电价_统一结算点_D+8
+    - 实时电价_统一结算点_D+8
+    - 日前电价_统一结算点_D+9
+    - 实时电价_统一结算点_D+9
+    - 日前电价_统一结算点_D+10
+    - 实时电价_统一结算点_D+10
+    - 日前电价_统一结算点_D+11
+    - 实时电价_统一结算点_D+11
+    - 日前电价_统一结算点_D+12
+    - 实时电价_统一结算点_D+12
+    - 日前电价_统一结算点_D+13
+    - 实时电价_统一结算点_D+13
+    - 系统负荷_算法D+1
+    - 风电_算法D+1
+    - 光伏_算法D+1
+    - 系统负荷_算法D+2
+    - 风电_算法D+2
+    - 光伏_算法D+2
+    - 系统负荷_算法D+3
+    - 风电_算法D+3
+    - 光伏_算法D+3
+    - 系统负荷_算法D+4
+    - 风电_算法D+4
+    - 光伏_算法D+4
+    - 系统负荷_算法D+5
+    - 风电_算法D+5
+    - 光伏_算法D+5
+    - 系统负荷_算法D+6
+    - 风电_算法D+6
+    - 光伏_算法D+6
+    - 系统负荷_算法D+7
+    - 风电_算法D+7
+    - 光伏_算法D+7
+    - 系统负荷_算法D+8
+    - 风电_算法D+8
+    - 光伏_算法D+8
+    - 系统负荷_算法D+9
+    - 风电_算法D+9
+    - 光伏_算法D+9
+    - 系统负荷_算法D+10
+    - 风电_算法D+10
+    - 光伏_算法D+10
+    - 系统负荷_算法D+11
+    - 风电_算法D+11
+    - 光伏_算法D+11
+    - 系统负荷_算法D+12
+    - 风电_算法D+12
+    - 光伏_算法D+12
+    - 系统负荷_算法D+13
+    - 风电_算法D+13
+    - 光伏_算法D+13
+
+# ---- 模型超参数（LightGBM quantile 三模型共享同套；alpha 由代码注入）----
+lgb_params:
+  系统负荷:
+    n_estimators: 800
+    learning_rate: 0.05
+    num_leaves: 63
+    feature_fraction: 0.85
+    bagging_fraction: 0.9
+    min_data_in_leaf: 20
+    verbosity: -1
+
+  风电:
+    n_estimators: 800
+    learning_rate: 0.05
+    num_leaves: 63
+    feature_fraction: 0.8
+    bagging_fraction: 0.85
+    min_data_in_leaf: 20
+    verbosity: -1
+
+  光伏:
+    n_estimators: 200
+    learning_rate: 0.05
+    num_leaves: 63
+    feature_fraction: 0.8
+    bagging_fraction: 0.85
+    min_data_in_leaf: 20
+    verbosity: -1
+
+  实时电价:
+    n_estimators: 800
+    learning_rate: 0.05
+    num_leaves: 63
+    feature_fraction: 0.8
+    bagging_fraction: 0.85
+    min_data_in_leaf: 20
+    verbosity: -1
+
+# ---- 物理约束后处理 ----
+postprocess:
+  # 三个物理量分位默认非负约束
+  non_negative_targets:
+    - 系统负荷
+    - 风电
+    - 光伏
+  # 光伏夜间或低辐照强制归零
+  solar_zero_at_night: true
+  solar_daylight_period_range: [24, 72]  # 06:00~18:00（15分钟 period）
+  solar_poai_threshold: 5.0
+
+# ---- 区间校准（Conformal 风格）----
+calibration:
+  enabled: true
+  # 仅使用训练尾窗做校准样本（天）
+  window_days: 30
+  min_samples: 48
+  # 覆盖率达标后回收区间宽度（<1 会收窄）
+  delta_scale: 1
+  # 分组 delta 相对全局 delta 的上限倍数
+  group_delta_cap_ratio: 0.5
+  # 可选绝对上限（null 表示不启用）
+  global_delta_cap:
+  # 以下目标启用分组校准；其余仅做全局校准
+  grouped_targets:
+    - 系统负荷
+    - 风电
+    - 光伏
+    - 实时电价
+  grouped_min_samples: 24
+  # 电价 regime: <=t0, (t0,t1], (t1,t2], >t2
+  price_regime_thresholds: [0.0, 55.0, 300.0]
+
+# ---- D+n 实时电价先验可靠性 gating，自动判断是否需要切换到 ----
+price_prior_gating:
+  enabled: true
+  lookback_days: 3
+  mape_floor: 50
+  mape_threshold: 0.5
+  mae_threshold: 85
+  corr_threshold: 0.6
+  mode: hard_switch
+  fallback_price_target_mode: absolute
+  fallback_price_feature_mode: full_no_prior
+
+# ---- 典型日偏移补丁（KMeans）----
+# 用训练尾窗类 out-of-sample 残差学习 typical-day bias profile，对分位区间整体平移；
+# 主要修正“形状对但量级偏”的问题，不直接增加区间宽度。
+typical_day_bias:
+  enabled: false
+  targets:
+    - 系统负荷
+    - 风电
+    - 光伏
+    - 实时电价
+  n_clusters: 6
+  min_days: 12
+  min_cluster_days: 3
+  shrinkage: 0.7
+  random_state: 42
+  cluster_history_days: 500
+  cluster_train_start: "2023-01-01"
+  cluster_train_end: "2025-12-31"
+  use_elbow: true
+  k_range: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  cache_enabled: true
+  cache_dir: "result/cluster_cache"
+  force_retrain: false
+
+# ---- 严格滚动 OOS 残差 delta 校准（XGBoost）----
+# 第一次运行会用历史窗口逐日滚动生成 residual dataset 并训练上下界 delta 模型；
+# 后续同配置直接加载 cache，不再重复训练。
+residual_delta_calibration:
+  enabled: true
+  cache_policy: "fixed"        # 必须是 rolling，实现“边走边学”
+  targets:
+    - 系统负荷
+    - 风电
+    - 光伏
+    - 实时电价
+  history_days: 90              # 建议从 30 增加到 45，保证 XGB 有足够的样本学习“信心特征”
+  train_start: "2025-08-01"      # 匹配您的广西数据起点
+  train_end: "2026-05-10"        # 关键：必须覆盖到 2026 年，否则回测到 2026 年时会找不到样本
+  rolling_train_window_days: 45  # 保持 45 天，这是 LGBM 的训练窗
+  rolling_step_days: 3           # 保持 3，兼顾速度与精度
+  min_samples: 800               # 关键修改：必须调低！(45天 / 3天步长 * 96点 = 1440点，设为 800 比较稳妥)
+  cache_enabled: true
+  cache_dir: "result/residual_delta_gx_da_only_cache" # 建议用新目录，避免污染
+  fixed_cache_tag: "single_model"
+  force_retrain: false           # 设为 false，这样跑过一次的日期就不会重复计算，速度极快
+  confidence_shrink: true        # true=自信收敛收窄；false=仅 XGB delta
+  lower_scale: 0.95
+  upper_scale: 0.95
+  lower_cap: 0                   # 物理约束：日前电价下限不破 0
+  upper_cap: 500                 # 物理约束：日前电价上限封顶 500
+  xgb_params:
+    n_estimators: 150            # 稍微降低，防止在小样本上过拟合
+    max_depth: 3                 # 降低深度，让 XGB 预测更平滑，不至于因为个别跳变点就炸开区间
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    objective: "reg:squarederror"
+    random_state: 42
+    n_jobs: -1
